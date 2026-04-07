@@ -30,6 +30,10 @@ const AudioSystem = (function() {
         }
     }
 
+    function hasMalayalamVoice() {
+        return voices.some(v => v.lang.startsWith('ml-IN') || v.lang.startsWith('ml'));
+    }
+
     function speak(text, interrupt = true, callback = null, lang = 'en') {
         if (!synth) {
             if (callback) callback();
@@ -41,21 +45,27 @@ const AudioSystem = (function() {
         }
 
         const utterThis = new SpeechSynthesisUtterance(text);
-        
+
+        // Always set lang so the browser knows the language of the text.
+        // This is critical for Chrome, which relies on utterThis.lang
+        // when no installed ml-IN voice is found.
+        utterThis.lang = (lang === 'ml') ? 'ml-IN' : 'en-US';
+
         let preferredVoice;
         if (lang === 'ml') {
             // Prefer a male Malayalam voice; fall back to any Malayalam voice
             preferredVoice = voices.find(v => (v.lang.startsWith('ml-IN') || v.lang.startsWith('ml')) && (v.name.toLowerCase().includes('male') || !v.name.toLowerCase().includes('female')))
                           || voices.find(v => v.lang.startsWith('ml-IN') || v.lang.startsWith('ml'));
-        }
-        
-        if (!preferredVoice) {
-            // Prefer an English male voice (avoid Female-tagged voices)
+            // Do NOT fall back to an English voice for Malayalam text —
+            // an English voice reading Malayalam Unicode is unintelligible.
+            // Instead, leave voice unset so the browser uses utterThis.lang.
+        } else {
+            // For English: prefer male voice
             preferredVoice = voices.find(v => v.lang.startsWith('en') && v.name.toLowerCase().includes('male') && !v.name.toLowerCase().includes('female'))
                           || voices.find(v => v.lang.startsWith('en') && !v.name.toLowerCase().includes('female'))
                           || voices.find(v => v.lang.startsWith('en'));
         }
-        
+
         if (preferredVoice) {
             utterThis.voice = preferredVoice;
         }
@@ -330,6 +340,7 @@ const AudioSystem = (function() {
         setAmbientTheme,
         initRecognition,
         startListening,
-        stopListening
+        stopListening,
+        hasMalayalamVoice
     };
 })();

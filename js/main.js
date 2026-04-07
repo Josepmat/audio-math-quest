@@ -21,6 +21,24 @@ document.addEventListener('DOMContentLoaded', () => {
         onPathChoice:  handlePathChoice,
         onReplayPath:  replayPathPrompt
     });
+
+    // Show a warning banner in browsers (e.g. Chrome) that have no Malayalam TTS voice
+    const langRadios = document.querySelectorAll('input[name="lang"]');
+    const mlWarning  = document.getElementById('ml-voice-warning');
+
+    function checkMlVoiceWarning() {
+        const selected = document.querySelector('input[name="lang"]:checked');
+        if (selected && selected.value === 'ml' && !AudioSystem.hasMalayalamVoice()) {
+            if (mlWarning) mlWarning.style.display = 'block';
+        } else {
+            if (mlWarning) mlWarning.style.display = 'none';
+        }
+    }
+
+    // Check after voices load (they load async in Chrome)
+    speechSynthesis.addEventListener('voiceschanged', checkMlVoiceWarning);
+    langRadios.forEach(r => r.addEventListener('change', checkMlVoiceWarning));
+    setTimeout(checkMlVoiceWarning, 500); // initial check after short delay
 });
 
 // ── Boot ──────────────────────────────────────────────────────────────
